@@ -1,0 +1,106 @@
+# FLIP Fluid Simulation with Source
+
+![type:video](../videos/mpm-fluid-source-demo.mp4){: style="width: 50%; aspect-ratio: 1/1;display:block; margin-left:auto; margin-right:auto;"}
+
+In this example, you will learn how to quickly set up a FLIP fluid simulation with a fluid emitter.
+
+## Step 1: Create Fluid Simulation Object
+
+- We will start with an empty scene. Create a cube or use the default cube. Go to edit mode, press <span class="boxed-word">X</span> and delete all <span class="boxed-word">vertices</span>. Rename the object to <span class="boxed-word">fluid</span>
+
+!!! note "Empty Simulation Object"
+
+    We start with an empty simulation object, as it will receive particles from the emitter.
+
+- Goto the <span class="boxed-word">physics</span> panel, turn on <span class="boxed-word">HiPhy</span>, select <span class="boxed-word">MPM Meshless Particles</span>
+
+- Switch <span class="boxed-word">Material</span> to <span class="boxed-word">Compressible Fluid</span>
+
+## Step 2: Setup Source
+
+- Create a cube. Rename it to <span class="boxed-word">source</span>. Resize it to <span class="boxed-word">[0.25, 0.25, 0.25]</span>, and move it to <span class="boxed-word">[0, 0, 2]</span>
+
+- Goto the <span class="boxed-word">physics</span> panel, turn on <span class="boxed-word">HiPhy</span>, select <span class="boxed-word">MPM Meshless Particles Source</span>
+
+- Choose <span class="boxed-word">fluid</span> as <span class="boxed-word">Emit to</span>.
+
+- Choose <span class="boxed-word">Particle Radius Range</span> to <span class="boxed-word">[0.0125, 0.0125]</span>.
+
+- Key <span class="boxed-word">Is Enabled</span> to **True** at frame 100, and **False** at frame 101. It will make the source only emit particles at the first 100 frames.
+
+- Add a <span class="boxed-word">Triangulate</span> modifier and check the <span class="boxed-word">Keep Normals</span>.
+
+## Step 3: Setup Container
+
+- Create a cube. Rename it to <span class="boxed-word">container</span>.
+
+- Goto <span class="boxed-word">Edit Mode</span>, select the top face, and delete the face.
+
+- Goto <span class="boxed-word">Mesh</span>-><span class="boxed-word">Normals</span>-><span class="boxed-word">Flip</span>. You can check if the normal is flip by turning on <span class="boxed-word">Backface Culling</span>.
+
+!!! note "MPM Collider Normal"
+
+    MPM solver will push the particles out of the mesh along the normal direction, so it is important to have the mesh normal facing the correct direction.
+
+- Add a <span class="boxed-word">Triangulate</span> modifier and check the <span class="boxed-word">Keep Normals</span>.
+
+- Goto the <span class="boxed-word">physics</span> panel, turn on <span class="boxed-word">HiPhy</span>, select <span class="boxed-word">Collider</span>.
+
+## Step 4: Setup HiPhy Solver
+
+- Create an empty plane axis, rename it <span class="boxed-word">solver</span>, goto the <span class="boxed-word">physics</span> panel, turn on <span class="boxed-word">HiPhy</span>, select <span class="boxed-word">MPM Solver</span>
+
+- Change the **Grid Cell Size** parameter on the solver to 0.05.
+
+- Change the <span class="boxed-word">Solver</span> on <span class="boxed-word">fluid</span>, <span class="boxed-word">source</span>, and <span class="boxed-word">container</span> to <span class="boxed-word">solver</span>.
+
+!!! note "Grid Size vs Particle Radius"
+
+    For FLIP solver, particle radius is used to set compute the density for each cell. In general, we recommend 8 particles per cell. So it is important that the particle radius on average is 1/4 of the grid size.
+
+## Step 5 (Optional): Experimenting with different parameters
+
+For more on the fluid simulation parameters, checks out [this page](../mpm/mpm-simulation.md#compressible-fluid-parameters).
+I recommend user to experiment with different solver parameters here to see how it impact the simulation result.
+
+- Change the <span class="boxed-word">APIC Blending Factor</span> on <span class="boxed-word">fluid</span> to 1 and 0, run the simulation with each value.
+
+!!! note "APIC vs PIC"
+
+    <span class="boxed-word">APIC Blending Factor</span> is very sensitive. At 1 **APIC** interpolation will pick up a lot of spurious motions, just a little damping (0.03) will stabilize it. At 0, the velocity interpolation is pure **PIC**, the motion become very damped as it is a very low resolution simulation (about $40^3$).
+
+- Reduce the particle **radius** and **grid size** to increase the simulation resolution (0.005, 0.02 respectively, for instance). 
+
+## Step 6 (Optional): Set Up For Rendering
+
+**HiPhyEngine** writes the MPM results as a point cloud, it can be converted to a mesh using geometry node. But first, we need to create a **driven shape** for rendering. Check out the [overview](../overview/how-hiphyengine-blender-addon-works.md) to see why **HiPhyEngine** uses a **driven shape** for rendering.
+
+- Create a cube. Go to edit mode, press <span class="boxed-word">X</span> and delete all <span class="boxed-word">vertices</span>. Rename the object to <span class="boxed-word">fluid.driven</span>
+
+- Goto <span class="boxed-word">HiPhy</span> panel for <span class="boxed-word">fluid</span> and set the <span class="boxed-word">Driven Shape</span> to <span class="boxed-word">fluid.driven</span>
+
+- Create the following geometry node on <span class="boxed-word">fluid.driven</span>.
+
+<figure markdown="span" class="center-figure">
+  ![Geometry Node](../images/case-studies/fluid-source/geometry-node.png){ width="500" }
+</figure>
+
+!!! note "Geometry Node Parameters"
+
+    The geometry node parameters, such as **radius**, **voxel amount**  are tuned for the low resolution simulation parameters used in the tutorial. If you want to increase the simulation resolution, the geometry node parameters will also need to be adjusted.
+
+!!! note "Output Attributes"
+
+    In the geometry node, we showed how to transfer **HiPhyEngine** simulation output attribute (namely, **hi_phy_velocities**) to the fluid mesh. Currently, the number of output attributes are limited, we are planning to add more attributes in the future.
+
+- Add a <span class="boxed-word">smooth</span> modifier on <span class="boxed-word">fluid.driven</span>.
+
+- Create a simple <span class="boxed-word">BRDF</span> material on <span class="boxed-word">fluid.driven</span>, and set the <span class="boxed-word">transmission</span> value to 1. Pick a color you prefer.
+
+That's it!
+
+!!! note "The Final Settled Surface"
+
+    Due to the low resolution simulation, and small radius in the **point to volume** geometry node, the surface of the final simulation result is not perfect flat (as there are still gaps between particles within the **point to volume** radius). Increase simulation resolution and/or **point to volume** radius will close the gap.
+
+You can find the finished example file [here](../demos/mpm-source-empty-demo.blend).

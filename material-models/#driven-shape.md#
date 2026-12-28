@@ -1,0 +1,4 @@
+`Driven Shape`
+
+:    As noted in [overview](../overview/how-hiphyengine-blender-addon-works.md), in Blender, the simulation cache directly deforms the point attribute before any modifier is applied. While during export, all modifiers of the simulation object is applied. This means that having any modifiers on the simulation object that changes point position or vertex count on the simulation object will leads to a discrepancy between the simulation mesh and the simulation cache. **Driven Shape** is designed to bypass this limitation. If user wish to apply modifiers after the simulation result, user can apply the modifiers to the **Driven Shape** instead of the simulation object.
+When **Driven Shape** is set, the simulation will export from the simulation object, but deforms the **Driven Shape** (instead of the simulation object). **Driven Shape** must have the same transform as the simulation object.

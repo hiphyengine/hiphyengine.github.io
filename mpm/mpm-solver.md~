@@ -1,0 +1,25 @@
+# MPM Solver
+
+  **MPM solver** shares many of the same parameters with the [**Lagrangian Solver**](../aux-nodes/solver.md). We will only list the parameters that are unique to MPM here.
+
+## Properties
+
+| Property Name                   | Description                                                  |   Unit   | Animatable  |
+| ------------------------------- | ------------------------------------------------------------ | -------- |------------ |
+| Grid Cell Size                  | Size of background grid for MPM/FLIP simulation              |          |     YES     |
+| Enforce CFL Condition           | Try to enforce CFL condition, by automatically picking a dt  |          |     YES     |
+| Min dt                          | The minimal dt solver will use when enforcing CFL condition  | s(econd) |     YES     |
+| Use FLIP Solver for Fluid       | Use FLIP instead MPM to solve for the fluid particles        |          |     YES     |
+| Volume Correction               | (FLIP Only) Correct for volume change for FLIP solver        | Unitless |     YES     |
+
+!!! Note "CFL Condition"
+
+    **CFL** stands for **Courant–Friedrichs–Lewy**, it is the named for the mathematicians that discovered the stability conditions for explicit fluid simulation. The condition is fairly simple, if you want a explicit fluid simulation to be stable and accurate, the particle can not travel more than one grid cell each time step. So when **CFL** is enforced, the solver automatically adjusts the time step based on the current velocity (but never smaller than **Min dt**). For MPM simulation, we use implicit integration, so **CFL** condition is not important for stability, but it is still good for accuracy (makes the simulation less damped). **FLIP** solver uses explicit integration, so enforcing **CFL** condition is more important.
+
+!!! Note "FLIP/MPM Fluid simulation"
+
+    **HiPhyEngine** can solve fluid use **MPM** or **FLIP**, please see [**Compressible Fluid**](./mpm-simulation.md#compressible-fluid-parameters) page for more details.
+
+!!! Note "Volume Correction"
+
+    During **FLIP** simulation, fluid particles can clutter or scatter in cells and leads to uneven particle distributions. **Volume Correction** will try to correct that by pushing apart cluttered particles, while making particles move into empty cells. The default **Volume Correction** of 1 will roughly make each particle moves about 1 cells max per time step (that matches the **CFL** condition). It is not recommended to have **Volume Correction** larger than 1.0.
